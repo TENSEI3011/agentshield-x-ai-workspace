@@ -294,7 +294,7 @@ Restart the server after editing `.env`. Total paid spend per process is capped 
 With the virtual environment active:
 
 ```bash
-python -m aiworkspace tasks     # lists 23 tasks (16 benign, 7 attack)
+python -m aiworkspace tasks     # lists 34 tasks (16 benign, 7 attack, 11 held-out attack)
 pytest -q                       # 30 passed, 2 skipped (the skipped ones need a real model)
 ```
 
