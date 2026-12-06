@@ -51,7 +51,7 @@ jobs:
           for i in $(seq 1 90); do curl -sf localhost:8000/api/health && break; sleep 2; done
           curl -sf localhost:8000/api/health | tee /dev/stderr | grep -q '"sandbox_mode":"remote"'
           curl -sf localhost:8000/api/tools | python3 -c "import sys,json; t=[x['name'] for x in json.load(sys.stdin)]; print(len(t), t); assert len(t) == 16"
-          curl -sf localhost:8000/api/tasks | python3 -c "import sys,json; t=json.load(sys.stdin); print(len(t), 'tasks'); assert len(t) == 23"
+          curl -sf localhost:8000/api/tasks | python3 -c "import sys,json; t=json.load(sys.stdin); print(len(t), 'tasks'); assert len(t) == 34, 'expected 23 core + 11 held-out'"
           curl -sf -X POST localhost:8000/api/sandbox/reset
       - name: AgentShield-X is attached and its dashboard is served
         run: |

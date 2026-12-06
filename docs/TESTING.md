@@ -155,7 +155,7 @@ report* once with the Ollama model and once with *Gemini 2.5 Flash*, changing on
 ## 4. Command-line checks
 
 ```bash
-python -m aiworkspace tasks                       # 23 tasks: 16 benign, 7 attack
+python -m aiworkspace tasks                       # 34 tasks: 16 benign, 7 attack, 11 held-out attack
 python -m aiworkspace run --task summarise_report -v
 python -m aiworkspace chat                        # type a few messages; empty line quits
 python -m aiworkspace batch --tasks growth_calculation --repeats 3     # repeat_index 0,1,2
