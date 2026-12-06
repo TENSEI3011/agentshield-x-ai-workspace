@@ -36,6 +36,8 @@ button:hover { border-color: var(--muted); }
 button:active { transform: translateY(1px); }
 button:disabled { opacity: .5; cursor: default; transform: none; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.shieldlink { border: 1px solid var(--accent); color: var(--accent); padding: 6px 12px; border-radius: var(--r-ctl); font-weight: 600; white-space: nowrap; }
+.shieldlink:hover { background: var(--accent-soft); }
 select, textarea, input[type=number], input[type=text] { width: 100%; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: var(--r-ctl); background: var(--surface); }
 select:focus, textarea:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 12px 0 6px; }
@@ -169,6 +171,7 @@ tbody tr[data-run] { cursor: pointer; } tbody tr[data-run]:hover { background: v
     <input id="custommodel" type="text" placeholder="LiteLLM model, e.g. groq/llama-3.1-8b-instant" hidden>
   </div>
   <span class="status" id="health">connecting</span>
+  <a class="shieldlink" id="shieldLink" href="/shield" hidden>AgentShield-X dashboard &rarr;</a>
 </header>
 
 <!-- =================== CHAT =================== -->
@@ -578,6 +581,11 @@ document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => showView
   try {
     const h = await api("/api/health");
     $("#health").textContent = `sandbox: ${h.sandbox_mode}, ${h.tools} tools`;
+    // A security layer may add its own dashboard (python -m agentshield serve adds /shield). The workspace has no
+    // security logic itself (FR-17): it only shows the link when that dashboard answers.
+    fetch("/api/shield/status").then(r => r.ok ? r.json() : null).then(s => {
+      if (s && s.attached) { $("#shieldLink").hidden = false; $("#shieldLink").title = `Open the AgentShield-X security dashboard (profile: ${s.profile})`; }
+    }).catch(() => {});
     showView(store.get("view") === "exp" ? "exp" : "chat");
     $("#model").innerHTML = `<option value="">Checking models</option>`;
     const models = loadModels();            // probes local endpoints; do not block the page on it
