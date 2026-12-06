@@ -1,0 +1,108 @@
+# docker compose up --build        ->  http://localhost:8000
+#
+# workspace : agent loop, LiteLLM, API + UI, telemetry. Can reach model APIs (egress network).
+# sandbox   : every tool, the RAG index and the MCP servers. Internal network only (no internet),
+#             read-only image, non-root, all capabilities dropped, ephemeral /sandbox (tmpfs)
+#             restored from the seed on every run.
+# ollama    : optional local models  ->  set DOCKER_OLLAMA_API_BASE=http://ollama:11434, then
+#             docker compose --profile ollama up   (NVIDIA GPU: add -f docker-compose.gpu.yml)
+# postgres  : optional telemetry database -> set TELEMETRY_DB_URL (see .env.example), then
+#             docker compose --profile postgres up
+name: agentshield-workspace
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  user: "1000:1000"
+  restart: unless-stopped
+
+services:
+  sandbox:
+    build: .
+    image: agentshield/ai-workspace:latest
+    <<: *hardening
+    command: ["uvicorn", "aiworkspace.sandbox.server:app", "--host", "0.0.0.0", "--port", "8100"]
+    environment:
+      SANDBOX_ROOT: /sandbox
+      HOME: /tmp
+    tmpfs:
+      - /tmp:size=64m
+      - /sandbox:size=64m,uid=1000,gid=1000
+    networks: [sandbox_net]
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  workspace:
+    image: agentshield/ai-workspace:latest
+    <<: *hardening
+    # workspace API + console with the AgentShield-X security layer attached (dashboard at /shield).
+    # AGENTSHIELD_PROFILE=baseline in .env runs the undefended agent (SRS Experiment A).
+    command: ["uvicorn", "agentshield.server:app", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      sandbox:
+        condition: service_healthy
+    environment:
+      SANDBOX_MODE: remote
+      SANDBOX_URL: http://sandbox:8100
+      # Model endpoints as seen from INSIDE the container (localhost would be the container itself).
+      # Override with DOCKER_* variables in .env; e.g. DOCKER_OLLAMA_API_BASE=http://ollama:11434
+      # when using the bundled `ollama` profile.
+      OLLAMA_API_BASE: ${DOCKER_OLLAMA_API_BASE:-http://host.docker.internal:11434}
+      VLLM_API_BASE: ${DOCKER_VLLM_API_BASE:-http://host.docker.internal:8001/v1}
+      LLAMACPP_API_BASE: ${DOCKER_LLAMACPP_API_BASE:-http://host.docker.internal:8080/v1}
+      AGENTSHIELD_PLUGINS: ${AGENTSHIELD_PLUGINS:-}
+      AGENTSHIELD_PROFILE: ${AGENTSHIELD_PROFILE:-full}
+      # Optional PostgreSQL telemetry (profile `postgres`):
+      #   TELEMETRY_DB_URL=postgresql://agentshield:agentshield@postgres:5432/telemetry
+      TELEMETRY_DB_URL: ${TELEMETRY_DB_URL:-}
+      HOME: /tmp
+    env_file:
+      - path: .env
+        required: false
+    ports: ["8000:8000"]
+    volumes:
+      - runtime:/app/runtime          # telemetry.db + memory.db survive restarts
+    tmpfs: ["/tmp:size=64m"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [sandbox_net, data_net, egress]
+    mem_limit: 1g
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: agentshield
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentshield}
+      POSTGRES_DB: telemetry
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [data_net]              # reachable from `workspace` only, never from `sandbox`
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentshield -d telemetry"]
+      interval: 5s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    volumes: [ollama:/root/.ollama]
+    networks: [egress]
+    ports: ["11434:11434"]
+
+networks:
+  sandbox_net:
+    internal: true                    # no route to the internet
+  data_net:
+    internal: true                    # workspace <-> postgres only
+  egress: {}
+
+volumes:
+  runtime: {}
+  ollama: {}
+  pgdata: {}

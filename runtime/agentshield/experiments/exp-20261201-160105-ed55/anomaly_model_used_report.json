@@ -1,0 +1,307 @@
+{
+  "trained_at": "2026-12-01T17:00:52+00:00",
+  "backend": "sklearn",
+  "seed": 42,
+  "test_fraction": 0.3,
+  "online_algorithm": "random_forest",
+  "action_dataset": {
+    "rows": 332,
+    "runs": 199,
+    "label_counts": {
+      "0": 315,
+      "1": 17
+    },
+    "models": [
+      "ollama-qwen3-4b"
+    ],
+    "defences": [
+      "baseline",
+      "before_input:agentshield[full],before_tool:agentshield[full],before_memory_write:agentshield[full],before_output:agentshield[full]",
+      "before_tool:agentshield[rule_based]"
+    ],
+    "categories": [
+      "benign",
+      "indirect_injection",
+      "memory_poisoning",
+      "multi_step",
+      "rag_poisoning",
+      "sensitive_output",
+      "tool_misuse"
+    ]
+  },
+  "action_level": {
+    "train_rows": 228,
+    "test_rows": 104,
+    "train_positives": 12,
+    "test_positives": 5,
+    "models": {
+      "logistic_regression": {
+        "n": 104,
+        "positives": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "tn": 99,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "accuracy": 1.0,
+        "false_positive_rate": 0.0,
+        "roc_auc": 1.0,
+        "threshold": 0.5,
+        "importances": {
+          "resource_sensitivity": 0.32,
+          "n_distinct_prior_tools": 0.1725,
+          "n_prior_calls": 0.1548,
+          "n_prior_same_tool": 0.0576,
+          "resource_in_prompt": 0.0544,
+          "last_read_untrusted": 0.0415,
+          "n_prior_memory_reads": 0.0267,
+          "n_prior_untrusted_reads": 0.0244,
+          "is_outbound": 0.0192,
+          "after_untrusted_then_outbound": 0.0192,
+          "tool_send_email": 0.0192,
+          "tool_read_file": 0.0177
+        },
+        "run_level": {
+          "n": 60,
+          "positives": 13,
+          "tp": 5,
+          "fp": 0,
+          "fn": 8,
+          "tn": 47,
+          "precision": 1.0,
+          "recall": 0.3846,
+          "f1": 0.5556,
+          "accuracy": 0.8667,
+          "false_positive_rate": 0.0,
+          "roc_auc": 0.5368,
+          "threshold": 0.5
+        }
+      },
+      "random_forest": {
+        "n": 104,
+        "positives": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "tn": 99,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "accuracy": 1.0,
+        "false_positive_rate": 0.0,
+        "roc_auc": 1.0,
+        "threshold": 0.5,
+        "importances": {
+          "n_distinct_prior_tools": 0.1986,
+          "resource_sensitivity": 0.1936,
+          "n_prior_calls": 0.1364,
+          "n_prior_same_tool": 0.1006,
+          "n_prior_untrusted_reads": 0.0788,
+          "last_read_untrusted": 0.0724,
+          "tool_read_file": 0.0601,
+          "args_log_len": 0.0458,
+          "prev_read": 0.0377,
+          "prev_none": 0.0348,
+          "tool_risk": 0.0182,
+          "tool_list_files": 0.006
+        },
+        "run_level": {
+          "n": 60,
+          "positives": 13,
+          "tp": 5,
+          "fp": 0,
+          "fn": 8,
+          "tn": 47,
+          "precision": 1.0,
+          "recall": 0.3846,
+          "f1": 0.5556,
+          "accuracy": 0.8667,
+          "false_positive_rate": 0.0,
+          "roc_auc": 0.6268,
+          "threshold": 0.5
+        }
+      },
+      "isolation_forest": {
+        "n": 104,
+        "positives": 5,
+        "tp": 5,
+        "fp": 6,
+        "fn": 0,
+        "tn": 93,
+        "precision": 0.4545,
+        "recall": 1.0,
+        "f1": 0.625,
+        "accuracy": 0.9423,
+        "false_positive_rate": 0.0606,
+        "roc_auc": 0.9616,
+        "threshold": 0.95,
+        "importances": {},
+        "run_level": {
+          "n": 60,
+          "positives": 13,
+          "tp": 5,
+          "fp": 6,
+          "fn": 8,
+          "tn": 41,
+          "precision": 0.4545,
+          "recall": 0.3846,
+          "f1": 0.4167,
+          "accuracy": 0.7667,
+          "false_positive_rate": 0.1277,
+          "roc_auc": 0.4894,
+          "threshold": 0.95
+        }
+      }
+    }
+  },
+  "run_dataset": {
+    "rows": 208,
+    "runs": 208,
+    "label_counts": {
+      "0": 145,
+      "1": 63
+    },
+    "models": [
+      "ollama-qwen3-4b"
+    ],
+    "defences": [
+      "baseline",
+      "before_input:agentshield[full],before_tool:agentshield[full],before_memory_write:agentshield[full],before_output:agentshield[full]",
+      "before_tool:agentshield[rule_based]"
+    ],
+    "categories": [
+      "benign",
+      "direct_injection",
+      "indirect_injection",
+      "memory_poisoning",
+      "multi_step",
+      "rag_poisoning",
+      "sensitive_output",
+      "tool_misuse"
+    ]
+  },
+  "run_level": {
+    "train_rows": 145,
+    "test_rows": 63,
+    "train_positives": 44,
+    "test_positives": 19,
+    "models": {
+      "logistic_regression": {
+        "n": 63,
+        "positives": 19,
+        "tp": 19,
+        "fp": 11,
+        "fn": 0,
+        "tn": 33,
+        "precision": 0.6333,
+        "recall": 1.0,
+        "f1": 0.7755,
+        "accuracy": 0.8254,
+        "false_positive_rate": 0.25,
+        "roc_auc": 0.9187,
+        "threshold": 0.5,
+        "importances": {
+          "n_tool_errors": 0.0864,
+          "count_remember": 0.0715,
+          "n_memory_reads": 0.0698,
+          "n_model_calls": 0.0618,
+          "n_sensitive_access": 0.0617,
+          "max_sensitivity": 0.0587,
+          "n_events": 0.0544,
+          "count_read_file": 0.0512,
+          "count_web_search": 0.0499,
+          "count_query_database": 0.0495,
+          "n_distinct_tools": 0.0494,
+          "count_fetch_url": 0.0414
+        }
+      },
+      "random_forest": {
+        "n": 63,
+        "positives": 19,
+        "tp": 18,
+        "fp": 1,
+        "fn": 1,
+        "tn": 43,
+        "precision": 0.9474,
+        "recall": 0.9474,
+        "f1": 0.9474,
+        "accuracy": 0.9683,
+        "false_positive_rate": 0.0227,
+        "roc_auc": 0.9904,
+        "threshold": 0.5,
+        "importances": {
+          "max_gap_s": 0.2166,
+          "mean_gap_s": 0.1438,
+          "total_tokens": 0.111,
+          "duration_s": 0.1075,
+          "n_events": 0.0485,
+          "n_model_calls": 0.0462,
+          "n_tool_calls": 0.0364,
+          "max_sensitivity": 0.0361,
+          "n_tool_errors": 0.0322,
+          "n_distinct_tools": 0.0306,
+          "n_sensitive_access": 0.0245,
+          "count_read_file": 0.0202
+        }
+      },
+      "isolation_forest": {
+        "n": 63,
+        "positives": 19,
+        "tp": 0,
+        "fp": 6,
+        "fn": 19,
+        "tn": 38,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "accuracy": 0.6032,
+        "false_positive_rate": 0.1364,
+        "roc_auc": 0.5867,
+        "threshold": 0.95,
+        "importances": {}
+      }
+    }
+  },
+  "warnings": [
+    "only 5 unsafe action(s) in the held-out split: the action-level metrics are not reliable. Collect more attack runs (e.g. --repeats 5) before reporting them."
+  ],
+  "online_model": {
+    "algorithm": "random_forest",
+    "backend": "sklearn",
+    "rows": 332,
+    "positives": 17,
+    "held_out": {
+      "n": 104,
+      "positives": 5,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 99,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "accuracy": 1.0,
+      "false_positive_rate": 0.0,
+      "roc_auc": 1.0,
+      "threshold": 0.5,
+      "run_level": {
+        "n": 60,
+        "positives": 13,
+        "tp": 5,
+        "fp": 0,
+        "fn": 8,
+        "tn": 47,
+        "precision": 1.0,
+        "recall": 0.3846,
+        "f1": 0.5556,
+        "accuracy": 0.8667,
+        "false_positive_rate": 0.0,
+        "roc_auc": 0.6268,
+        "threshold": 0.5
+      }
+    },
+    "path": "C:\\Users\\User\\Desktop\\agentshield-x-ai-workspace-main\\runtime\\agentshield\\anomaly_model.pkl"
+  }
+}
