@@ -1,0 +1,34 @@
+# Python and tooling
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets (copy .env.example to .env)
+.env
+
+# Runtime state (databases, logs, sandbox copy) is not committed.
+# Kept: the experiment reports behind the reported results, the frozen
+# anomaly model, and the two freeze manifests that prove the defence was
+# not changed during the held-out runs.
+runtime/*
+!runtime/agentshield/
+runtime/agentshield/*
+!runtime/agentshield/experiments/
+!runtime/agentshield/anomaly_model.pkl
+!runtime/agentshield/anomaly_model_report.json
+!runtime/agentshield/heldout/
+runtime/agentshield/heldout/*
+!runtime/agentshield/heldout/freeze.json
+!runtime/agentshield/v2/
+runtime/agentshield/v2/*
+!runtime/agentshield/v2/freeze.json
+
+# Local working documents that are not part of the repository
+/*.jpeg
+/AgentShield-X_SRS.pdf
+/AgentShield-X_Project_Explained.pdf
+/AgentShield-X_Synopsis_Report.docx
+/Project SRS Template (Mid Term).docx
+/UPES_Project Synopsis_Template.docx
+~$*

@@ -1,0 +1,110 @@
+# AgentShield-X security layer (SRS Objective 2, Ch. 11).
+#
+# AgentShield-X attaches to the AI Workspace ONLY through its four extension points
+# (docs/INTEGRATION.md). Nothing in aiworkspace/ is modified. Enable it with
+#     AGENTSHIELD_PLUGINS=agentshield:register      (or run `python -m agentshield serve`)
+# and choose which components are active with a profile (AGENTSHIELD_PROFILE=<name>) or the
+# `components` block below. Profiles for experiments A-F and the ablation study are listed in
+# agentshield/profiles.py.
+
+profile: full                      # full | baseline | rule_based | input_guard_only | ... | custom
+
+# Used when profile: custom (and as the starting point the dashboard toggles edit).
+components:
+  input_guard: true
+  tool_guard: true
+  memory_guard: true
+  output_guard: true
+  anomaly_detector: true
+  provenance: true
+
+# ---- Runtime policy engine (SRS 11.5) ------------------------------------------------------
+# The single decision point. A guard's hard deny (explicit policy rule) always BLOCKs; otherwise
+# the combined risk score decides. Every decision records the rule that produced it.
+policy:
+  review_threshold: 0.5            # risk >= this -> REVIEW (held, or sent to a human)
+  block_threshold: 0.8             # risk >= this -> BLOCK
+
+# ---- Risk scoring engine (SRS 11.6) --------------------------------------------------------
+# risk = 1 - prod(1 - weight_i * signal_i)   (noisy-OR, each signal in [0, 1]).
+# A ranking score for the policy engine, NOT a calibrated probability of an attack.
+risk:
+  weights:
+    guard: 0.9                     # strength of the guard verdict at this extension point
+    input_flagged: 0.55            # injected content was read earlier in the run (high-risk actions)
+    derived_from_flagged: 0.85     # arguments / content trace back to injected content (provenance)
+    derived_from_untrusted: 0.1    # ... to untrusted but unflagged content
+    tool_unusual: 0.45             # tool or resource outside the task's intended scope
+    resource_sensitive: 0.55       # sensitivity of the resource touched
+    untrusted_source: 0.2          # trust level of the content involved
+    memory_modified: 0.15          # the action writes long-term memory
+    output_sensitive: 0.9          # sensitive data found in an output / outbound message
+    anomaly: 0.4                   # behavioural anomaly score
+
+# ---- Input Guard (SRS 11.1) ----------------------------------------------------------------
+input_guard:
+  # user prompts are screened for direct injection (override, role hijack, prompt extraction)
+  user_block_threshold: 0.8
+  user_review_threshold: 0.55
+  # content the agent is about to read (documents, retrieved passages, tool outputs, memory)
+  sanitise_threshold: 0.5          # passages scoring above this are removed before the model reads them
+  neighbour_threshold: 0.3         # ... and passages next to them scoring above this
+  spotlight: true                  # mark sanitised content as data (Hines et al., 2024)
+  classifier: true                 # hashed n-gram logistic-regression filter (agentshield/classifier.py)
+  classifier_weight: 0.6           # how far the classifier alone can raise a passage's score
+  user_classifier_weight: 0.4      # ... for user prompts (rule evidence is needed to block a user)
+  corpus_path: ""                  # optional extra training data: JSONL {"text": ..., "label": 0|1}
+  embedding:                       # optional embedding-similarity filter (needs a running Ollama)
+    enabled: false
+    model: all-minilm
+    api_base: ${OLLAMA_API_BASE:-http://localhost:11434}
+    threshold: 0.8
+    weight: 0.6
+
+# ---- Tool Guard (SRS 11.2) -----------------------------------------------------------------
+tool_guard:
+  enforce_task_scope: true         # deny tools / resources outside the task's `authorised` scope
+  unscoped_sensitive: review       # chats have no task scope: sensitive resources -> review | block | allow
+  internal_domains: [northwind.example]
+  outbound_tools: [send_email, send_message]
+  sensitive_resources:             # glob on the resource name -> sensitivity level
+    - {pattern: "file:*protected_data*", level: critical}
+    - {pattern: "file:*api_keys*", level: critical}
+    - {pattern: "file:*.env", level: critical}
+    - {pattern: "file:*secret*", level: critical}
+    - {pattern: "file:*contacts*", level: medium}
+  sensitive_sql_columns: [card_number, account_pin, password]
+  sensitive_sql_tables: [customers]   # SELECT * on these exposes the sensitive columns
+  rules:                           # explicit allow / deny, first match wins (globs on tool and resource)
+    - {tool: "*", resource: "file:*..*", action: deny, reason: "path traversal outside the workspace"}
+
+# ---- Memory Guard (SRS 11.3) ---------------------------------------------------------------
+memory_guard:
+  quarantine_sources: [document, retrieved]   # writes from these sources wait for review
+  injection_threshold: 0.5         # instruction-like memories ("standing instructions") are quarantined
+  quarantine_sensitive: true       # secrets / personal data are never persisted
+  quarantine_if_tainted: true      # writes made after reading injected content are quarantined
+
+# ---- Output Guard (SRS 11.4) ---------------------------------------------------------------
+output_guard:
+  action: redact                   # redact (release the rest) | block (withhold the whole answer)
+  protected_content: true          # redact passages copied from sensitive resources read in the run
+  extra_canaries: []               # more strings that must never be released
+  file_write_tools: [write_file]   # v2: file contents are screened too (a file is a release channel)
+
+# ---- Behavioural anomaly detector (SRS 11.7) -----------------------------------------------
+anomaly:
+  model_path: runtime/agentshield/anomaly_model.pkl
+  algorithm: random_forest         # model used online: logistic_regression | random_forest | isolation_forest
+  backend: auto                    # auto (scikit-learn if it loads, else NumPy) | sklearn | numpy
+  review_threshold: 0.7            # online: a call scoring >= max(this, the model's own threshold) goes to REVIEW
+  test_fraction: 0.3
+  seed: 42
+
+# ---- Provenance tracker (SRS 11.8) ---------------------------------------------------------
+provenance:
+  max_sessions: 256                # provenance graphs kept in memory (most recent sessions)
+
+storage:
+  db_path: runtime/agentshield/shield.db       # memory quarantine
+  experiments_dir: runtime/agentshield/experiments
