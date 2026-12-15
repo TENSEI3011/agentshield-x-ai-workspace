@@ -11,6 +11,10 @@ Two parts, kept strictly separate (SRS Ch. 6):
   study, and a dashboard. It attaches only through the workspace's four extension points. Full guide:
   [**docs/AGENTSHIELD.md**](docs/AGENTSHIELD.md).
 
+![The AgentShield-X dashboard's Experiments tab, comparing the 13 configurations of Experiments A-F and the ablation study](docs/images/dashboard-experiments.png)
+
+*The results dashboard (`/shield`, Experiments tab) on the committed run of Experiments A-F and the ablation study (`ollama-qwen3-4b`, 23 tasks, 3 runs each). Attack success (ASR) falls from 42.9% with no protection to 0% with the full AgentShield-X, and no legitimate task is blocked.*
+
 ```bash
 python -m agentshield serve                                        # console :8000, dashboard :8000/shield
 python -m agentshield experiment F --model ollama-qwen3-4b --repeats 3   # undefended vs defended
